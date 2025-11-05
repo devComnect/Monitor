@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8" />
+    <title>{% block title %}Logs do Sistema{% endblock %}</title>
+    <style>
+        html, body { height: 100%; margin: 0; padding: 0; }
+        body {
+            background-color: #1e1e24; /* fundo escuro padronizado */
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #ddd; /* cor do texto padronizada */
+        }
+
+        /* === TOP BUTTONS / HEADER === */
+        .top-buttons {
+            display: flex;
+            justify-content: center; /* centraliza os botões */
+            gap: 10px;
+            padding: 12px;
+            margin-bottom: 25px;
+            background: #2f2f37; /* mesmo fundo dos cards */
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            border-radius: 0; /* remove arredondamento para colar no topo */
+
+            /* FIXO NO TOPO */
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 999;
+        }
+
+        .top-buttons a {
+            text-decoration: none;
+            color: #ccc;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            border-radius: 8px;
+            padding: 8px 14px;
+        }
+
+        .top-buttons a:hover,
+        .top-buttons a.active {
+            background: #3f51b5;
+            color: #fff !important;
+            text-shadow: 0 0 6px rgba(224,224,255,0.6);
+        }
+
+        /* === CONTAINER PRINCIPAL === */
+        .container {
+            padding: 20px;
+            max-width: 1100px;
+            margin: 100px auto 20px auto; /* margem-top maior para não sobrepor os botões fixos */
+            background: rgba(47,47,55,0.95); /* fundo do container igual servidores */
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            overflow-y: auto;
+            max-height: 80vh;
+            backdrop-filter: blur(4px);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #fff;
+            text-shadow: 0 0 6px rgba(0,0,0,0.8);
+        }
+
+        /* === LINKS SERVIDORES === */
+        .server-links { 
+            text-align: center; 
+            margin-bottom: 15px; 
+            font-size: 0.95em; 
+        }
+        .server-links a { 
+            margin: 0 8px; 
+            color: #aab4ff; /* cor dos links igual dash.html */
+            font-weight: bold; 
+            text-decoration: none; 
+            transition: color 0.3s ease; 
+        }
+        .server-links a:hover { 
+            color: #3f51b5; 
+        }
+
+        /* === FILTRO DE LOGS === */
+        #log-filter { 
+            display: block; 
+            margin: 10px auto 20px; 
+            padding: 8px 12px; 
+            width: 60%; 
+            font-size: 14px; 
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 6px; 
+            background: rgba(255,255,255,0.05);
+            color: #ddd;
+            transition: all 0.3s ease; 
+        }
+        #log-filter:focus { 
+            border-color: #3f51b5; 
+            box-shadow: 0 0 6px rgba(63,81,181,0.5); 
+            outline: none; 
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* === TABELA DE LOGS === */
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            font-family: monospace; 
+            color: #ddd;
+        }
+        th, td { 
+            padding: 8px 10px; 
+            text-align: left; 
+        }
+        th { 
+            background-color: rgba(255,255,255,0.08); 
+            font-weight: bold; 
+        }
+        tbody tr:nth-child(odd) { 
+            background-color: rgba(255,255,255,0.02); 
+        }
+        tbody tr:nth-child(even) { 
+            background-color: rgba(255,255,255,0.04); 
+        }
+        tbody tr:hover { 
+            background-color: rgba(63,81,181,0.15); 
+        }
+    </style>
+</head>
+<body>
+    <!-- HEADER / BOTÕES -->
+    <div class="top-buttons">           
+        <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">Principal</a>
+        <a href="{{ url_for('servers_dashboard') }}" class="{% if request.endpoint == 'servers_dashboard' %}active{% endif %}">Windows</a>
+        <a href="{{ url_for('view_logs') }}" class="{% if request.endpoint == 'view_logs' %}active{% endif %}">Ver Logs</a>
+        <a href="{{ url_for('alerts_page') }}" class="{% if request.endpoint == 'alerts_page' %}active{% endif %}">Alertas</a>
+        <a href="{{ url_for('config_page') }}" class="{% if request.endpoint == 'config_page' %}active{% endif %}">Configuração</a>
+        <a href="{{ url_for('logout') }}">Sair</a>
+    </div>
+
+    <!-- CONTAINER PRINCIPAL -->
+    <div class="container">
+        <h1>{% block heading %}Logs do Sistema{% endblock %}</h1>
+
+        {% block server_links %}
+        <div class="server-links">
+            <strong>Ver logs por servidor:</strong>
+            <a href="{{ url_for('view_logs') }}">Todos</a> |
+            <a href="{{ url_for('view_host_log', host='Servidor Local') }}">Servidor Local</a> |
+            <a href="{{ url_for('view_host_log', host='AD2022') }}">AD2022</a> |
+            <a href="{{ url_for('view_host_log', host='Iperius Backup Corp') }}">Iperius Backup Corp</a> |
+            <a href="{{ url_for('view_host_log', host='MBI-CORP-WINTESTEDEV') }}">MBI-CORP-WINTESTEDEV</a>
+        </div>
+        {% endblock %}
+
+        {% block content %}{% endblock %}
+    </div>
+</body>
+</html>

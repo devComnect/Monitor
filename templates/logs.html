@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Logs de {{ host }}{% endblock %}
+{% block heading %}Logs de {{ host }}{% endblock %}
+
+{% block content %}
+<input type="text" id="log-filter" placeholder="🔍 Filtrar logs por palavra-chave...">
+<table>
+    <thead>
+        <tr>
+            <th>Data/Hora</th>
+            <th>Usuário/Serviço</th>
+            <th>Nível</th>
+            <th>Mensagem</th>
+        </tr>
+    </thead>
+    <tbody id="log-content">
+        {% for line in logs %}
+        {% set parts = line.split(' | ') %}
+        <tr>
+            <td>{{ parts[0] }}</td>
+            <td>{{ parts[1] }}</td>
+            <td style="color: {% if parts[2] == 'ERROR' %}#e74c3c{% elif parts[2] == 'WARN' %}#f1c40f{% else %}#27ae60{% endif %}; font-weight:bold;">
+                {{ parts[2] }}
+            </td>
+            <td>{{ parts[3] }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<script>
+    const filterInput = document.getElementById('log-filter');
+    const logContent = document.getElementById('log-content');
+    const originalRows = Array.from(logContent.rows);
+    
+    filterInput.addEventListener('input', function () {
+        const query = this.value.toLowerCase();
+        logContent.innerHTML = '';
+        originalRows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            if (text.includes(query)) logContent.appendChild(row.cloneNode(true));
+        });
+    });
+
+    // Atualização automática (a cada 15s)
+    const currentHost = "{{ host }}";
+    if (currentHost && currentHost !== "None") {
+        setInterval(() => {
+            fetch(window.location.href)
+                .then(response => response.text())
+                .then(html => {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    const newContent = doc.querySelector('#log-content');
+                    if (newContent) logContent.innerHTML = newContent.innerHTML;
+                })
+                .catch(err => console.error("Erro ao atualizar logs:", err));
+        }, 15000);
+    }
+</script>
+{% endblock %}

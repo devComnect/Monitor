@@ -1,0 +1,7 @@
+Flask
+python-dotenv
+psutil
+schedule
+coloredlogs
+plotly
+kaleido

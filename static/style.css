@@ -1,0 +1,238 @@
+/* Tema Claro Moderno */
+body {
+    background-image: url("/static/img/comnect_fundo.png");
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #333;
+    margin: 0;
+    padding: 0;
+    height: 100%;
+}
+
+/* Reset básico */
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+}
+
+/* Estilo do botão de logout */
+.logout {
+    text-align: right;
+    margin-bottom: 20px;
+}
+
+.logout a {
+    text-decoration: none;
+    background-color: #3498db;
+    color: white;
+    padding: 8px 14px;
+    border-radius: 5px;
+    font-weight: bold;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.logout a:hover {
+    background-color: #2980b9;
+}
+
+h1 {
+    text-align: center;
+    margin: 20px 0 10px 0; /* Reduz margem superior */
+    color: #2c3e50;
+    text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+
+/* Título da página */
+h2 {
+    text-align: center;
+    margin-bottom: 30px;
+    color: #2c3e50;
+    text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+/* Contêiner dos gráficos */
+.charts-wrapper {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 10px;
+}
+
+/* Estilos para os gráficos */
+.chart-container {
+    width: 400px;
+    height: 300px;
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #3498db;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    position: relative;
+}
+
+.chart-container:hover {
+    transform: scale(1.05);
+    box-shadow: 0 4px 20px rgba(52, 152, 219, 0.3);
+}
+
+.chart-title {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    font-weight: bold;
+    color: #333;
+    background-color: white;
+    padding: 5px 10px;
+    border-radius: 5px;
+}
+
+canvas {
+    border-radius: 8px;
+}
+
+
+/* Container de login */
+.login-container {
+    width: 90%;
+    max-width: 350px;
+    padding: 30px;
+    background-color: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    text-align: center;
+    transform: translateY(-150px); /* sobe o container em telas grandes */
+}
+
+/* Inputs e botões do login */
+.login-container input,
+.login-container button {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+}
+
+.login-container input {
+    background-color: #f2f2f2;
+    color: #333333;
+}
+
+.login-container button {
+    background-color: #3498db;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.login-container button:hover {
+    background-color: #2980b9;
+}
+
+/* Logotipo */
+.logo {
+    display: block;
+    margin: 0 auto 20px auto;
+    width: 180px;
+}
+
+/* Estilo de mensagens de erro */
+.error {
+    color: #e74c3c;
+    margin-top: 10px;
+}
+
+.top-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.top-buttons .button {
+    text-decoration: none;
+    background-color: #3498db;
+    color: white;
+    padding: 8px 14px;
+    border-radius: 5px;
+    font-weight: bold;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    transition: background-color 0.3s ease;
+}
+
+.top-buttons .button:hover {
+    background-color: #2980b9;
+}
+
+
+
+
+/* Tela de login */
+body.login {
+    min-height: 100vh;
+    background-image: url("/static/img/comnect_fundo.png");
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-image: url("{{ url_for('static', filename='img/comnect_fundo.png') }}");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #333;
+}
+
+
+/* Responsividade */
+@media (max-width: 768px) {
+    .charts-wrapper {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .chart-container {
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    .logout {
+        text-align: center;
+        margin-bottom: 20px;
+    }
+
+    body.login {
+        background-position: top center;
+        background-size: contain; /* Aqui evita esticar no mobile */
+    }
+
+    .login-container {
+        transform: none; /* remove o translateY no mobile */
+        margin-top: 60px; /* posicionamento suave */
+    }
+}

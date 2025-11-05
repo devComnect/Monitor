@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>⚙️ Configuração de Monitoramento</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <style>
+        html, body { height: 100%; margin: 0; padding: 0; }
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background-color: #1b1d23;
+            color: #e0e0e0;
+            margin: 0;
+        }
+
+        h1 {
+            text-align: center;
+            color: #ffffff;
+            text-shadow: 0 0 8px rgba(100,149,237,0.5);
+            margin-top: 110px;
+            font-size: 2em;
+        }
+
+        .top-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 25px;
+            background: #2a2b32;
+            padding: 10px 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            z-index: 999;
+        }
+
+        .top-buttons a {
+            text-decoration: none;
+            color: #ccc;
+            background: transparent;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .top-buttons a:hover,
+        .top-buttons a.active {
+            background: #3f51b5;
+            color: #fff !important;
+            text-shadow: 0 0 6px rgba(224,224,255,0.6);
+        }
+
+        .cards-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+            gap: 20px;
+            padding: 30px 40px;
+            margin-top: 20px;
+        }
+
+        .card {
+            background: #2b2e36;
+            border-radius: 14px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            padding: 20px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+        }
+        .card h2 {
+            color: #61dafb;
+            font-size: 1.2em;
+            margin-top: 0;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card .remove-server {
+            background: transparent;
+            color: #f66;
+            border: none;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        .settings-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+        label { font-size: 0.9em; color: #aaa; }
+
+        input[type="checkbox"], input[type="number"], input[type="email"], select {
+            background-color: #3a3d45;
+            color: #fff;
+            border: 1px solid #666;
+            border-radius: 6px;
+            padding: 5px 6px;
+            font-size: 0.9em;
+        }
+
+        input[type="checkbox"] { transform: scale(1.2); cursor: pointer; }
+
+        .disco-list { display: flex; gap: 6px; flex-wrap: wrap; }
+        .disco-item {
+            padding: 4px 8px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: bold;
+            font-size: 0.85em;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+            cursor: default;
+        }
+
+        .C { background: #3498db; }
+        .D { background: #2ecc71; }
+        .E { background: #9b59b6; }
+        .F { background: #e67e22; }
+        .remove-disco { cursor: pointer; color: #ffcccc; margin-left: 5px; }
+
+        .add-server {
+            display: block;
+            margin: 30px auto 0;
+            padding: 12px 24px;
+            background-color: #4caf50;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .add-server:hover { background-color: #43a047; }
+
+        #saveConfig {
+            display: block;
+            margin: 30px auto;
+            padding: 12px 28px;
+            background-color: #3f51b5;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease-in-out;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+        }
+        #saveConfig:hover { background-color: #303f9f; }
+        #saveConfig:disabled { background-color: #555; cursor: not-allowed; }
+
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: rgba(0,0,0,0.85);
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 16px;
+            position: fixed;
+            z-index: 1000;
+            right: 30px;
+            bottom: 30px;
+            opacity: 0;
+            transition: opacity 0.5s, bottom 0.5s;
+        }
+        #toast.show { visibility: visible; opacity: 1; bottom: 50px; }
+
+        .status-indicator {
+            font-size: 1.2em;
+            margin-right: 8px;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        .status-indicator.inactive { color: #ff4c4c; }
+        .status-indicator.active { color: #4caf50; }
+        .status-indicator.animate { transform: scale(1.3); opacity: 0.7; }
+    </style>
+</head>
+
+<body>
+<div class="top-buttons">
+    <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'servers_dashboard' %}active{% endif %}">Principal</a>
+    <a href="{{ url_for('servers_dashboard') }}" class="{% if request.endpoint == 'servers_dashboard' %}active{% endif %}">Windows</a>
+    <a href="{{ url_for('view_logs') }}" class="{% if request.endpoint == 'view_logs' %}active{% endif %}">Ver Logs</a>
+    <a href="{{ url_for('alerts_page') }}" class="{% if request.endpoint == 'alerts_page' %}active{% endif %}">Alertas</a>
+    <a href="{{ url_for('config_page') }}" class="{% if request.endpoint == 'config_page' %}active{% endif %}">Configuração</a>
+    <a href="{{ url_for('logout') }}">Sair</a>
+</div>
+
+<h1>Configuração de Monitoramento</h1>
+
+<div class="cards-container">
+    {% for host, settings in hosts.items() %}
+    <div class="card" data-host="{{ host }}">
+        <h2>
+            <span class="status-indicator {% if settings.enabled %}active{% else %}inactive{% endif %}">
+                {% if settings.enabled %}🟢{% else %}🔴{% endif %}
+            </span>
+            {{ host }}
+            <button class="remove-server" title="Remover Servidor">×</button>
+        </h2>
+        <div class="settings-row">
+            <label>Ativo <input type="checkbox" class="enabled" {% if settings.enabled %}checked{% endif %}></label>
+            <label>CPU <input type="checkbox" class="cpu" {% if settings.monitor.cpu %}checked{% endif %}></label>
+            <label>Memória <input type="checkbox" class="memory" {% if settings.monitor.memory %}checked{% endif %}></label>
+            <label>Rede <input type="checkbox" class="network" {% if settings.monitor.network %}checked{% endif %}></label>
+        </div>
+        <div class="settings-row">
+            <label>Discos:</label>
+            <div class="disco-list">
+                {% for d in settings.monitor.disks %}
+                <div class="disco-item {{ d[0] }}">{{ d }} <span class="remove-disco">×</span></div>
+                {% endfor %}
+            </div>
+            <select class="add-disco">
+                <option value="">Adicionar Disco</option>
+                <option value="C:">C:</option>
+                <option value="D:">D:</option>
+                <option value="E:">E:</option>
+                <option value="F:">F:</option>
+            </select>
+        </div>
+        <div class="settings-row">
+            <label>Alertas <input type="checkbox" class="alerts_enabled" {% if settings.alerts.enabled %}checked{% endif %}></label>
+            <label>Email <input type="email" class="alert_email" value="{{ settings.alerts.email }}"></label>
+        </div>
+        <div class="settings-row">
+            <label>CPU (%) <input type="number" class="cpu_limit" value="{{ settings.alerts.cpu_limit }}"></label>
+            <label>Memória (%) <input type="number" class="memory_limit" value="{{ settings.alerts.memory_limit }}"></label>
+            <label>Disco (%) <input type="number" class="disk_limit" value="{{ settings.alerts.disk_limit }}"></label>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<button class="add-server">➕ Adicionar Servidor</button>
+<button id="saveConfig">💾 Salvar Configuração</button>
+<div id="toast"></div>
+
+<script>
+$(function(){
+    function showToast(message, success=true) {
+        const toast = $('#toast');
+        toast.text(message);
+        toast.css('background-color', success ? 'rgba(40,167,69,0.9)' : 'rgba(220,53,69,0.9)');
+        toast.addClass('show');
+        setTimeout(() => toast.removeClass('show'), 2500);
+    }
+
+    $('.cards-container').on('change', '.add-disco', function(){
+        const disco = $(this).val();
+        if(!disco) return;
+        const list = $(this).siblings('.disco-list');
+        if([...list.children()].some(e => e.textContent.includes(disco))) return;
+        const item = $(`<div class="disco-item ${disco[0]}">${disco} <span class="remove-disco">×</span></div>`);
+        list.append(item.hide().fadeIn(200));
+        $(this).val('');
+    });
+
+    $('.cards-container').on('click', '.remove-disco', function(){
+        $(this).parent().fadeOut(200, function(){ $(this).remove(); });
+    });
+
+    // 🟠 Remover Servidor (com integração API)
+    $('.cards-container').on('click', '.remove-server', function(){
+        const card = $(this).closest('.card');
+        const host = card.data('host');
+        if (confirm(`Remover o servidor "${host}"?`)) {
+            $.ajax({
+                url: '/remove_server',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({host: host}),
+                success: function(){
+                    card.fadeOut(300, function(){ $(this).remove(); });
+                    showToast('Servidor removido com sucesso!');
+                },
+                error: function(){ showToast('Erro ao remover servidor.', false); }
+            });
+        }
+    });
+
+    // 🟢 Adicionar Novo Servidor (API + UI)
+    $('.add-server').click(function(){
+        const host = prompt("Nome do novo servidor:");
+        if(!host) return;
+        $.ajax({
+            url: '/add_server',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({host: host}),
+            success: function(){
+                location.reload();
+            },
+            error: function(){ showToast('Erro ao adicionar servidor.', false); }
+        });
+    });
+
+    $('.cards-container').on('change', '.enabled', function() {
+        const indicator = $(this).closest('.card').find('.status-indicator');
+        if ($(this).is(':checked')) indicator.text('🟢').removeClass('inactive').addClass('active animate');
+        else indicator.text('🔴').removeClass('active').addClass('inactive animate');
+        setTimeout(() => indicator.removeClass('animate'), 300);
+    });
+
+    $('#saveConfig').click(function() {
+        const btn = $(this);
+        btn.prop('disabled', true).text('💾 Salvando...');
+        let newConfig = {};
+
+        $('.card').each(function() {
+            const host = $(this).data('host');
+            const discos = [];
+            $(this).find('.disco-list .disco-item').each(function(){
+                discos.push($(this).text().replace('×','').trim());
+            });
+
+            newConfig[host] = {
+                enabled: $(this).find('.enabled').is(':checked'),
+                monitor: {
+                    cpu: $(this).find('.cpu').is(':checked'),
+                    memory: $(this).find('.memory').is(':checked'),
+                    network: $(this).find('.network').is(':checked'),
+                    disks: discos
+                },
+                alerts: {
+                    enabled: $(this).find('.alerts_enabled').is(':checked'),
+                    email: $(this).find('.alert_email').val(),
+                    cpu_limit: parseFloat($(this).find('.cpu_limit').val()) || 0,
+                    memory_limit: parseFloat($(this).find('.memory_limit').val()) || 0,
+                    disk_limit: parseFloat($(this).find('.disk_limit').val()) || 0
+                }
+            };
+        });
+        // 🔍 Valida se os discos existem para o servidor selecionado
+        function validateDisksForHost(cardElem) {
+            const host = cardElem.data('host');
+            $.getJSON(`/api/available_disks/${encodeURIComponent(host)}`, function(response) {
+                const available = response.available || [];
+                const discos = [];
+
+                cardElem.find('.disco-list .disco-item').each(function() {
+                    const disco = $(this).text().replace('×', '').trim();
+                    discos.push(disco);
+
+                    if (!available.includes(disco)) {
+                        $(this).css({
+                            'background-color': '#b71c1c',
+                            'color': '#fff'
+                        }).attr('title', `⚠️ Disco ${disco} não detectado no servidor ${host}`);
+                    } else {
+                        const colorMap = { 'C': '#3498db', 'D': '#2ecc71', 'E': '#9b59b6', 'F': '#e67e22' };
+                        const color = colorMap[disco[0]] || '#666';
+                        $(this).css({
+                            'background-color': color,
+                            'color': '#fff'
+                        }).removeAttr('title');
+                    }
+                });
+            });
+        }
+
+
+        $.ajax({
+            url: '/save_config',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(newConfig),
+            success: function() {
+                showToast('✅ Configuração salva com sucesso!');
+                btn.prop('disabled', false).text('💾 Salvar Configuração');
+            },
+            error: function(err) {
+                showToast('❌ Erro ao salvar: ' + err.responseText, false);
+                btn.prop('disabled', false).text('💾 Salvar Configuração');
+            }
+        });
+    });
+});
+</script>
+</body>
+</html>

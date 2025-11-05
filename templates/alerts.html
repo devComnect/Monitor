@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Alertas Recentes</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <style>
+        html, body { height: 100%; margin: 0; padding: 0; }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background-color: #1e1e24;
+            color: #e0e0e0;
+            margin: 0;
+            padding-top: 80px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #ffffff;
+            text-shadow: 0 0 8px rgba(100,149,237,0.5);
+            margin-bottom: 30px;
+        }
+
+        /* === MENU SUPERIOR === */
+        .top-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            background: #2f2f37;
+            padding: 10px 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+            position: fixed;
+            top: 0; left: 0; width: 100%;
+            z-index: 999;
+        }
+
+        .top-buttons a {
+            text-decoration: none;
+            color: #ccc;
+            background: transparent;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .top-buttons a:hover,
+        .top-buttons a.active {
+            background: #3f51b5;
+            color: #fff !important;
+            text-shadow: 0 0 6px rgba(224,224,255,0.6);
+        }
+
+        /* === CONTAINER DE ALERTAS === */
+        .alert-panel {
+            border-radius: 12px;
+            padding: 20px;
+            margin: 0 auto 30px auto;
+            background: #2f2f37;
+            width: 95%;
+            max-width: 1100px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+        }
+
+        /* === ESTILOS DOS ALERTAS === */
+        .alert-item {
+            border-left: 5px solid #ff6b6b;
+            background-color: rgba(255, 107, 107, 0.1);
+            color: #ff8a80;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            transition: transform 0.2s ease, opacity 0.6s ease, background-color 0.4s ease, border-color 0.4s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .alert-item:hover {
+            transform: scale(1.02);
+        }
+
+        .alert-item .info {
+            flex: 1;
+        }
+
+        .alert-item .time {
+            color: #aaa;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+
+        /* === CORES POR STATUS === */
+        .alert-item.pendente {
+            border-left-color: #ff6b6b;
+            background-color: rgba(255, 107, 107, 0.1);
+            color: #ff8a80;
+        }
+
+        .alert-item.analise {
+            border-left-color: #ff9800;
+            background-color: rgba(255, 152, 0, 0.1);
+            color: #ffb74d;
+        }
+
+        .alert-item.resolvido {
+            border-left-color: #4caf50;
+            background-color: rgba(76, 175, 80, 0.1);
+            color: #81c784;
+        }
+
+        /* === SELECT DE STATUS === */
+        .status-select {
+            background: #1e1e24;
+            color: #fff;
+            border: 1px solid #555;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 13px;
+            margin-left: 10px;
+            cursor: pointer;
+            transition: border 0.2s ease, background 0.2s ease;
+        }
+
+        .status-select:hover {
+            background: #2f2f37;
+            border-color: #777;
+        }
+
+        /* === ABAS === */
+        .tab-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .tab-buttons button {
+            background: #3f3f46;
+            color: #ccc;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .tab-buttons button.active {
+            background: #3f51b5;
+            color: #fff;
+        }
+
+        /* === BOTÃO LIMPAR HISTÓRICO === */
+        #clearHistoryBtn {
+            display: none;
+            background: #d32f2f;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 0 auto 20px auto;
+            text-align: center;
+            transition: background 0.3s;
+        }
+
+        #clearHistoryBtn:hover {
+            background: #b71c1c;
+        }
+
+        /* === PAGINAÇÃO === */
+        .pagination {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .pagination button {
+            background: #3f51b5;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            margin: 0 4px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .pagination button.active {
+            background: #6573c3;
+        }
+
+        .pagination button:hover {
+            background: #5c6bc0;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="top-buttons">
+        <a href="{{ url_for('dashboard') }}">Principal</a>
+        <a href="{{ url_for('servers_dashboard') }}">Windows</a>
+        <a href="{{ url_for('view_logs') }}">Ver Logs</a>
+        <a href="{{ url_for('alerts_page') }}" class="active">Alertas</a>
+        <a href="{{ url_for('config_page') }}">Configuração</a>
+        <a href="{{ url_for('logout') }}">Sair</a>
+    </div>
+
+    <h1>Alertas Recentes</h1>
+
+    <div class="tab-buttons">
+        <button id="ativosTab" class="active">Ativos</button>
+        <button id="resolvidosTab">Resolvidos</button>
+    </div>
+
+    <button id="clearHistoryBtn" onclick="limparHistorico()">🧹 Limpar Histórico de Resolvidos</button>
+
+    <div class="alert-panel" id="alert-list">
+        <p style="color: #999;">Carregando alertas...</p>
+    </div>
+
+    <div class="pagination" id="pagination"></div>
+
+<script>
+let todosAlertas = [];
+let abaAtual = "ativos";
+let paginaAtual = 1;
+const alertasPorPagina = 5;
+
+async function carregarAlertas() {
+    try {
+        const response = await fetch("/get_alerts");
+        const alerts = await response.json();
+        todosAlertas = alerts.slice().reverse();
+        renderizarAlertas();
+    } catch (err) {
+        console.error("Erro ao carregar alertas:", err);
+        document.getElementById("alert-list").innerHTML =
+            `<p style='color:#ff8a80;'>Erro ao carregar alertas.</p>`;
+    }
+}
+
+function renderizarAlertas() {
+    const alertContainer = document.getElementById("alert-list");
+    const paginationContainer = document.getElementById("pagination");
+    const clearBtn = document.getElementById("clearHistoryBtn");
+
+    clearBtn.style.display = (abaAtual === "resolvidos") ? "block" : "none";
+
+    let filtrados = todosAlertas.filter(a => {
+        const key = `${a.host}-${a.time}`;
+        const status = localStorage.getItem(key) || "pendente";
+        return abaAtual === "ativos" ? status !== "resolvido" : status === "resolvido";
+    });
+
+    const totalPaginas = Math.ceil(filtrados.length / alertasPorPagina);
+    if (paginaAtual > totalPaginas) paginaAtual = 1;
+
+    const inicio = (paginaAtual - 1) * alertasPorPagina;
+    const visiveis = filtrados.slice(inicio, inicio + alertasPorPagina);
+
+    if (!visiveis.length) {
+        alertContainer.innerHTML = `<p style='color:#999;'>${abaAtual === "ativos" ? "✅ Nenhum alerta ativo." : "📁 Nenhum alerta resolvido."}</p>`;
+        paginationContainer.innerHTML = "";
+        return;
+    }
+
+    alertContainer.innerHTML = visiveis.map(a => {
+        const key = `${a.host}-${a.time}`;
+        const savedStatus = localStorage.getItem(key) || "pendente";
+
+        return `
+        <div class="alert-item ${savedStatus}">
+            <div class="info">
+                <strong>${a.host}</strong> — ${a.message}
+                <span class="time">${a.time}</span>
+            </div>
+            <select class="status-select ${savedStatus}" data-key="${key}">
+                <option value="pendente" ${savedStatus==="pendente"?"selected":""}>Pendente</option>
+                <option value="analise" ${savedStatus==="analise"?"selected":""}>Em análise</option>
+                <option value="resolvido" ${savedStatus==="resolvido"?"selected":""}>Resolvido</option>
+            </select>
+        </div>`;
+    }).join("");
+
+    paginationContainer.innerHTML = Array.from({length: totalPaginas}, (_, i) => `
+        <button class="${i+1===paginaAtual?'active':''}" onclick="mudarPagina(${i+1})">${i+1}</button>
+    `).join("");
+
+    document.querySelectorAll(".status-select").forEach(select => {
+        select.addEventListener("change", e => {
+            const value = e.target.value;
+            const key = e.target.dataset.key;
+            localStorage.setItem(key, value);
+
+            // Atualiza cor visual do alerta
+            const item = e.target.closest(".alert-item");
+            item.className = "alert-item " + value;
+
+            // Recarrega a lista se foi resolvido
+            if (value === "resolvido" && abaAtual === "ativos") {
+                renderizarAlertas();
+            }
+        });
+    });
+}
+
+function mudarPagina(pag) {
+    paginaAtual = pag;
+    renderizarAlertas();
+}
+
+function limparHistorico() {
+    Object.keys(localStorage).forEach(k => {
+        if (localStorage.getItem(k) === "resolvido") localStorage.removeItem(k);
+    });
+    renderizarAlertas();
+}
+
+document.getElementById("ativosTab").addEventListener("click", () => {
+    abaAtual = "ativos";
+    paginaAtual = 1;
+    document.getElementById("ativosTab").classList.add("active");
+    document.getElementById("resolvidosTab").classList.remove("active");
+    renderizarAlertas();
+});
+
+document.getElementById("resolvidosTab").addEventListener("click", () => {
+    abaAtual = "resolvidos";
+    paginaAtual = 1;
+    document.getElementById("resolvidosTab").classList.add("active");
+    document.getElementById("ativosTab").classList.remove("active");
+    renderizarAlertas();
+});
+
+setInterval(carregarAlertas, 20000);
+carregarAlertas();
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Todos os Logs{% endblock %}
+{% block heading %}Todos os Logs{% endblock %}
+
+{% block content %}
+<style>
+    .log-lines {
+        white-space: pre-wrap;
+        line-height: 1.1; /* aproxima as linhas */
+        font-family: "Consolas", "Courier New", monospace;
+        font-size: 13px;
+        padding: 6px 8px;
+    }
+
+    table {
+        border-collapse: collapse;
+        width: 100%;
+    }
+
+    th, td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        vertical-align: top;
+    }
+
+    tr:nth-child(even) { background-color: #f9f9f9; }
+    tr:hover { background-color: #f1f1f1; }
+
+    #log-filter {
+        margin-bottom: 15px;
+        padding: 6px 10px;
+        width: 300px;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+    }
+</style>
+
+<input type="text" id="log-filter" placeholder="🔍 Filtrar logs por palavra-chave...">
+<table>
+    <thead>
+        <tr>
+            <th>Arquivo</th>
+            <th>Últimas 30 linhas</th>
+        </tr>
+    </thead>
+    <tbody id="log-content">
+        {% for filename, lines in logs.items() %}
+        <tr>
+            <td>{{ filename }}</td>
+            <td class="log-lines">
+                {% for line in lines %}
+                    {{ line }}<br>
+                {% endfor %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<script>
+    const filterInput = document.getElementById('log-filter');
+    const logContent = document.getElementById('log-content');
+    const originalHTML = logContent.innerHTML;
+
+    filterInput.addEventListener('input', function () {
+        const query = this.value.toLowerCase();
+        const rows = logContent.querySelectorAll('tr');
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            row.style.display = text.includes(query) ? '' : 'none';
+        });
+    });
+</script>
+{% endblock %}

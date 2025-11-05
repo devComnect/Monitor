@@ -1,0 +1,26 @@
+# Ambiente virtual
+venv/
+.env
+.venv
+
+# Cache do Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.json
+
+# Logs
+*.log
+
+# Arquivos de histórico ou dados gerados
+*.json
+*.sqlite3
+*.db
+
+# Senhas e arquivos sensíveis
+senha_rafaelzero.txt
+
+# Arquivos do sistema operacional (Windows)
+Thumbs.db
+Desktop.ini

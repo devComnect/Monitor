@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Servidores - Monitoramento</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@1.1.0"></script>
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+  <style>
+    html, body { height: 100%; margin: 0; padding: 0; }
+    body {
+      background-color: #1e1e24;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #ddd;
+    }
+    .top-buttons {
+      display: flex; justify-content: center; gap: 10px;
+      margin-bottom: 25px; background: #2f2f37; border-bottom: 1px solid rgba(255,255,255,0.08);
+      padding: 12px; position: fixed; top: 0; left: 0; width: 100%; z-index: 999;
+    }
+    .top-buttons a {
+      text-decoration: none; color: #ccc; font-weight: 500;
+      transition: all 0.3s ease; border-radius: 8px; padding: 8px 14px;
+    }
+    .top-buttons a:hover,
+    .top-buttons a.active {
+      background: #3f51b5;
+      color: #fff !important;
+    }
+
+    .container { padding: 110px 20px 40px; }
+
+    .server-filter {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 10px;
+      margin-bottom: 25px;
+    }
+    .server-filter button {
+      background: #2c2c34;
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #ccc;
+      border-radius: 8px;
+      padding: 6px 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .server-filter button.active { background: #3f51b5; color: white; border-color: #3f51b5; }
+    .server-filter button:hover { background: #5050b5; color: white; }
+
+    .server-section {
+      position: relative;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 50px 15px 15px;
+      margin: 10px auto;
+      background: rgba(47,47,55,0.95);
+      width: 95%;
+      max-width: 1200px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+      display: none;
+    }
+    .server-section.active { display: block; }
+
+    .server-section h2 {
+      position: absolute; top: 12px; left: 20px; margin: 0; font-size: 18px;
+      font-weight: bold; color: #aab4ff;
+    }
+
+    .charts-wrapper {
+      display: flex; flex-wrap: wrap; gap: 30px; justify-content: center; margin-top: 20px; margin-bottom: 30px;
+    }
+
+    .chart-container {
+      width: 250px; height: 250px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 12px;
+      padding: 15px;
+      backdrop-filter: blur(6px);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .chart-container:hover {
+      transform: scale(1.03);
+      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.4);
+    }
+    .chart-container h4 { margin: 0 0 10px 0; font-size: 15px; color: #aab4ff; text-align: center; }
+
+    .no-disks { color: #bbb; text-align: center; width: 100%; padding: 20px 0; font-size: 14px; }
+
+    #alert-box {
+      display: none; position: fixed; bottom: 20px; right: 20px;
+      background-color: rgba(198, 40, 40, 0.95); color: white;
+      padding: 15px 25px; border-radius: 10px; font-weight: bold;
+      box-shadow: 0 0 12px rgba(255, 0, 0, 0.5); z-index: 2000;
+      animation: slideUpFade 0.4s ease forwards; max-width: 300px; text-align: left;
+    }
+    @keyframes slideUpFade { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body>
+
+<div class="top-buttons">
+  <a href="{{ url_for('dashboard') }}">Principal</a>
+  <a href="{{ url_for('servers_dashboard') }}" class="active">Windows</a>
+  <a href="{{ url_for('view_logs') }}">Ver Logs</a>
+  <a href="{{ url_for('alerts_page') }}">Alertas</a>
+  <a href="{{ url_for('config_page') }}">Configuração</a>
+  <a href="{{ url_for('logout') }}">Sair</a>
+</div>
+
+<div class="container">
+  <h1 style="text-align:center;color:white;">Dashboard dos Servidores</h1>
+  <div class="server-filter">
+    {% for host_id in servers.keys() %}
+      <button onclick="selecionarServidor('{{ host_id|replace(' ', '_') }}')" 
+        id="btn_{{ host_id|replace(' ', '_') }}">
+        {{ host_id }}
+      </button>
+    {% endfor %}
+  </div>
+
+  <div id="alert-box">Alerta!</div>
+
+  {% for host_id, data in servers.items() %}
+  <div class="server-section" id="section_{{ host_id|replace(' ', '_') }}">
+    <h2>{{ host_id }}</h2>
+
+    <div class="charts-wrapper" id="diskChartsWrapper_{{ host_id|replace(' ', '_') }}"></div>
+
+    <div class="charts-wrapper">
+      <div class="chart-container"><h4>CPU</h4><canvas id="cpuChart_{{ host_id|replace(' ', '_') }}"></canvas></div>
+      <div class="chart-container"><h4>Memória</h4><canvas id="memoryChart_{{ host_id|replace(' ', '_') }}"></canvas></div>
+      <div class="chart-container"><h4>Rede</h4><canvas id="networkChart_{{ host_id|replace(' ', '_') }}"></canvas></div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<script>
+const HISTORY_SIZE = 20;
+
+function showAlert(message) {
+  const alertBox = document.getElementById('alert-box');
+  alertBox.textContent = message;
+  alertBox.style.display = 'block';
+  alertBox.style.opacity = '1';
+  setTimeout(() => { 
+    alertBox.style.opacity = '0'; 
+    setTimeout(()=>{alertBox.style.display='none';},400); 
+  }, 6000);
+}
+
+// === Gráficos de Linha (CPU e Memória) ===
+function atualizarGraficoComHorario(canvasId, label, data) {
+  const chart = Chart.getChart(canvasId);
+  const now = new Date().toLocaleTimeString();
+
+  let borderColor = 'orange';
+  let backgroundColor = 'rgba(243,156,18,0.2)'; // CPU laranja translúcido
+  if(label.toLowerCase().includes('memória')){
+    borderColor = '#00bcd4';
+    backgroundColor = 'rgba(0,188,212,0.2)'; // Memória ciano translúcido
+  }
+
+  if(!chart){
+    const labels = Array(HISTORY_SIZE).fill('');
+    const valores = Array.isArray(data) ? data.slice(-HISTORY_SIZE) : Array(HISTORY_SIZE).fill(Number(data) || 0);
+
+    new Chart(document.getElementById(canvasId), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{
+          label,
+          data: valores,
+          borderColor: borderColor,
+          backgroundColor: backgroundColor,
+          fill: true,
+          tension: 0.3
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { beginAtZero: true, max: 100, ticks: { color: '#fff' } },
+          x: { ticks: { color: '#fff' } }
+        },
+        plugins: {
+          legend: { labels: { color: '#fff' } },
+          annotation: {
+            annotations: {
+              limite: {
+                type: 'line',
+                yMin: 80, yMax: 80,
+                borderColor: 'red',
+                borderWidth: 2,
+                borderDash: [6,6],
+                label: {
+                  enabled: true,
+                  content: 'Limite 80%',
+                  backgroundColor: 'rgba(255,0,0,0.7)',
+                  color: 'white'
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  } else {
+    const d = chart.data.datasets[0].data;
+    const l = chart.data.labels;
+    const ultimo = Array.isArray(data) ? data[data.length-1] : data;
+    d.push(Number(ultimo) || 0);
+    l.push(now);
+    if(d.length > HISTORY_SIZE){ d.shift(); l.shift(); }
+    chart.update();
+  }
+}
+
+// === Disco (Pizza) ===
+function criarDiskCharts(host_id, data){
+  const safeHostId = host_id.replace(/\s+/g, '_');
+  const wrapper = $(`#diskChartsWrapper_${safeHostId}`);
+  wrapper.empty();
+
+  const discosPermitidos = JSON.parse(`{{ discos_permitidos|tojson }}`);
+  const permitidos = discosPermitidos[host_id] || [];
+  const discosFiltrados = Object.keys(data || {}).filter(disco => permitidos.includes(disco));
+
+  if(discosFiltrados.length === 0){
+    wrapper.append(`<div class="no-disks">Sem dados de disco configurado para este host.</div>`);
+    return;
+  }
+
+  for(const disco of discosFiltrados){
+    const safeDiscoKey = disco.replace(/\s+/g,'_').replace(/[:\\/]/g,'_');
+    const canvasId = `diskChart_${safeHostId}_${safeDiscoKey}`;
+    wrapper.append(`<div class="chart-container"><h4>Disco ${disco}</h4><canvas id="${canvasId}"></canvas></div>`);
+
+    let usado = 0, livre = 0;
+    if(typeof data[disco] === 'object'){
+      usado = Number(data[disco].usado || 0);
+      livre = Number(data[disco].livre || 100 - usado);
+    } else if(typeof data[disco] === 'number'){
+      usado = Number(data[disco]);
+      livre = 100 - usado;
+    }
+
+    new Chart(document.getElementById(canvasId), {
+      type: 'pie',
+      data: {
+        labels: ['Usado', 'Livre'],
+        datasets: [{
+          data: [usado, livre],
+          backgroundColor: ['#f39c12', '#2ecc71'],
+          borderColor: '#1e1e24',
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#fff' } },
+          tooltip: {
+            callbacks: { label: ctx => ctx.label + ': ' + ctx.dataset.data[ctx.dataIndex] + '%' }
+          }
+        }
+      }
+    });
+
+    if(usado >= 80) showAlert(`⚠️ ${host_id}: Disco ${disco} em ${usado}%`);
+  }
+}
+
+// === Rede (Barras) ===
+function atualizarGraficoBarrasComHorario(canvasId,data){
+  const chart = Chart.getChart(canvasId);
+  const now = new Date().toLocaleTimeString();
+  const enviado = data.map(d=>d[0]).slice(-1)[0] || 0;
+  const recebido = data.map(d=>d[1]).slice(-1)[0] || 0;
+
+  if(!chart){
+    const labels = Array(HISTORY_SIZE).fill('');
+    new Chart(document.getElementById(canvasId), {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          {label:'Enviado (MB)', data:Array(HISTORY_SIZE).fill(0), backgroundColor:'#2ecc71'},
+          {label:'Recebido (MB)', data:Array(HISTORY_SIZE).fill(0), backgroundColor:'#00bcd4'}
+        ]
+      },
+      options: {
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{
+          legend:{ labels:{ color:'#fff' } }
+        },
+        scales:{
+          y:{ 
+            beginAtZero:true,   // Inicia do 0
+            ticks:{ color:'#fff' },
+            title: { display:true, text:'Tráfego (MB)', color:'#fff' }
+          },
+          x:{ ticks:{ color:'#fff' } }
+        }
+      }
+    });
+  } else {
+    chart.data.datasets[0].data.push(enviado);
+    chart.data.datasets[1].data.push(recebido);
+    chart.data.labels.push(now);
+    if(chart.data.datasets[0].data.length > HISTORY_SIZE){
+      chart.data.datasets[0].data.shift();
+      chart.data.datasets[1].data.shift();
+      chart.data.labels.shift();
+    }
+    chart.update();
+  }
+}
+
+
+// === Atualização de Dados ===
+function atualizarHost(host_id){
+  const safeHostId = host_id.replace(/\s+/g, '_');
+  $.getJSON(`/get_disk_data/${encodeURIComponent(host_id)}`).done(data => criarDiskCharts(host_id, data));
+  $.getJSON(`/get_cpu_data/${encodeURIComponent(host_id)}`).done(data => atualizarGraficoComHorario(`cpuChart_${safeHostId}`, 'CPU (%)', data));
+  $.getJSON(`/get_memory_data/${encodeURIComponent(host_id)}`).done(data => atualizarGraficoComHorario(`memoryChart_${safeHostId}`, 'Memória (%)', data));
+  $.getJSON(`/get_network_data/${encodeURIComponent(host_id)}`).done(data => atualizarGraficoBarrasComHorario(`networkChart_${safeHostId}`, data));
+}
+
+function selecionarServidor(host_id){
+  const safeHostId = host_id.replace(/\s+/g, '_');
+  $('.server-section').removeClass('active');
+  $(`#section_${safeHostId}`).addClass('active');
+  $('.server-filter button').removeClass('active');
+  $(`#btn_${safeHostId}`).addClass('active');
+}
+
+// === Atualização Automática ===
+setInterval(() => { 
+  {% for host_id in servers.keys() %} 
+  atualizarHost("{{ host_id }}"); 
+  {% endfor %} 
+}, 20000);
+
+{% for host_id in servers.keys() %}
+atualizarHost("{{ host_id }}");
+{% endfor %}
+
+window.onload = () => { 
+  const primeiro = "{{ servers.keys()|list|first if servers else '' }}"; 
+  if(primeiro) selecionarServidor(primeiro.replace(/\s+/g, '_')); 
+};
+</script>
+</body>
+</html>
